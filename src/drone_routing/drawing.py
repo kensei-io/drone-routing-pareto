@@ -23,6 +23,7 @@ COLORS = {
     "path": "#534ab7",
     "route": "#2c2c2a",
 }
+MARKER_SIZE = 14  # en puntos; deja sitio al número del punto dentro
 
 
 def draw_map(ax: Axes, instance: Instance) -> None:
@@ -52,14 +53,14 @@ def draw_map(ax: Axes, instance: Instance) -> None:
         )
 
     hx, hy = instance.hub
-    ax.plot(hx, hy, "s", color=COLORS["hub"], markersize=10, label="Hub", zorder=3)
+    ax.plot(hx, hy, "s", color=COLORS["hub"], markersize=15, label="Hub", zorder=3)
     xs, ys = zip(*instance.destinations, strict=True)
     ax.plot(
         xs,
         ys,
         "o",
         color=COLORS["destination"],
-        markersize=8,
+        markersize=MARKER_SIZE,
         label="Destino",
         zorder=3,
     )
@@ -70,13 +71,22 @@ def draw_map(ax: Axes, instance: Instance) -> None:
             ys,
             "D",
             color=COLORS["station"],
-            markersize=8,
+            markersize=MARKER_SIZE,
             label="Recarga",
             zorder=3,
         )
     for idx, (x, y) in enumerate(instance.points):
-        ax.annotate(
-            str(idx), (x, y), xytext=(5, 5), textcoords="offset points", fontsize=9
+        # El número va dentro del marcador para que no lo tapen las rutas
+        ax.text(
+            x,
+            y,
+            str(idx),
+            ha="center",
+            va="center",
+            color="white",
+            fontsize=7,
+            fontweight="bold",
+            zorder=4,
         )
 
     ax.set_aspect("equal")
@@ -101,7 +111,13 @@ def plot_hub_paths(instance: Instance, network: Network, out: Path) -> Path:
     paths = [network.paths[0][j] for j in range(1, instance.n_destinations + 1)]
     draw_paths(ax, paths, alpha=0.8)
     ax.set_title(f"{instance.name}. Caminos desde el Hub", loc="left")
-    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    ax.legend(
+        frameon=False,
+        fontsize=9,
+        markerscale=0.6,
+        loc="upper left",
+        bbox_to_anchor=(1.0, 1.0),
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150)
     return out
@@ -119,7 +135,13 @@ def draw_route(ax: Axes, network: Network, solution: Solution) -> None:
             "",
             xy=path[k + 1],
             xytext=path[k],
-            arrowprops={"arrowstyle": "-|>", "color": COLORS["route"], "lw": 1.6},
+            arrowprops={
+                "arrowstyle": "-|>",
+                "color": COLORS["route"],
+                "lw": 1.6,
+                # Si la flecha llega a un punto, se detiene en el borde del marcador
+                "shrinkB": MARKER_SIZE / 2 + 1 if k + 2 == len(path) else 0,
+            },
             zorder=2,
         )
 
@@ -142,7 +164,13 @@ def plot_route(
         loc="left",
         fontsize=10,
     )
-    ax.legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.0, 1.0))
+    ax.legend(
+        frameon=False,
+        fontsize=9,
+        markerscale=0.6,
+        loc="upper left",
+        bbox_to_anchor=(1.0, 1.0),
+    )
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=150)
     return out
