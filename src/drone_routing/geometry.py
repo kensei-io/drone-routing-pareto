@@ -155,3 +155,29 @@ def segment_length_in_circle(a: Point, b: Point, center: Point, radius: float) -
     if t2 <= t1:
         return 0.0
     return (t2 - t1) * math.sqrt(qa)
+
+
+def convex_hull(points: list[Point]) -> list[int]:
+    """Envolvente convexa por cadena monótona de Andrew, en O(n log n).
+
+    Devuelve los índices de los vértices en sentido antihorario. Los puntos
+    alineados sobre un lado de la envolvente no se incluyen.
+    """
+    idx = sorted(range(len(points)), key=lambda i: points[i])
+    if len(idx) <= 2:
+        return idx
+
+    def half(order: list[int]) -> list[int]:
+        chain: list[int] = []
+        for i in order:
+            while (
+                len(chain) >= 2
+                and cross(points[chain[-2]], points[chain[-1]], points[i]) <= EPS
+            ):
+                chain.pop()
+            chain.append(i)
+        return chain
+
+    lower = half(idx)
+    upper = half(idx[::-1])
+    return lower[:-1] + upper[:-1]

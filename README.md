@@ -18,10 +18,11 @@ geométrica (`geo_heuristic/`) y recocido simulado (`metaheuristic/`).
 
 ## Uso
 
-Ramificación y poda sobre una instancia (muestra el frente de Pareto):
+Cada método se ejecuta sobre una instancia y muestra su frente de Pareto:
 
 ```bash
-uv run python -m drone_routing.exact_bb data/instances/example.json
+uv run python -m drone_routing.exact_bb data/instances/example.json       # ramificación y poda
+uv run python -m drone_routing.geo_heuristic data/instances/example.json  # heurística geométrica
 ```
 
 ## Tests

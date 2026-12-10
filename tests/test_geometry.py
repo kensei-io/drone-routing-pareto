@@ -5,6 +5,7 @@ import math
 import pytest
 
 from drone_routing.geometry import (
+    convex_hull,
     orientation,
     point_in_polygon,
     segment_crosses_polygon,
@@ -63,3 +64,14 @@ def test_segment_length_in_circle():
     assert math.isclose(segment_length_in_circle((0, 0), (3, 0), (0, 0), 1), 1.0)
     # Pasa lejos: no recorre nada dentro.
     assert segment_length_in_circle((-3, 5), (3, 5), (0, 0), 1) == 0.0
+
+
+def test_convex_hull():
+    # Cuadrado con un punto dentro y otro en mitad de un lado.
+    pts = [(0, 0), (2, 0), (2, 2), (0, 2), (1, 1), (1, 0)]
+    hull = convex_hull(pts)
+    assert sorted(hull) == [0, 1, 2, 3]
+    # Sentido antihorario: el área con signo es positiva.
+    ring = [pts[i] for i in hull]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1]))
+    assert area > 0
