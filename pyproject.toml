@@ -1,7 +1,7 @@
 [project]
 name = "drone-routing"
 version = "0.1.0"
-description = "Add your description here"
+description = "Planificación multiobjetivo de rutas de drones: ramificación y poda, heurística geométrica y recocido simulado"
 readme = "README.md"
 authors = [
     { name = "Miguel Sanchez", email = "361606682+kensei-io@users.noreply.github.com" }

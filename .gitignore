@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Archivos internos de macOS
+.DS_Store
