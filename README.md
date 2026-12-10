@@ -16,6 +16,14 @@ geométrica (`geo_heuristic/`) y recocido simulado (`metaheuristic/`).
 
 - [uv](https://docs.astral.sh/uv/) (instala Python 3.15 y las dependencias)
 
+## Uso
+
+Ramificación y poda sobre una instancia (muestra el frente de Pareto):
+
+```bash
+uv run python -m drone_routing.exact_bb data/instances/example.json
+```
+
 ## Tests
 
 ```bash
