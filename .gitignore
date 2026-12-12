@@ -11,3 +11,6 @@ wheels/
 
 # Archivos internos de macOS
 .DS_Store
+
+# Experimentos de prueba (make quick)
+results/quick/

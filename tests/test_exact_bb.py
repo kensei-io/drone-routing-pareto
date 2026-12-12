@@ -55,7 +55,8 @@ def test_bound_never_exceeds_real_cost():
             state = advance(state, v, net, inst)
             bound = lower_bound(v, list(order[k + 1 :]), state.battery, net, inst)
             rest = [t - s for t, s in zip(total, state.objectives, strict=True)]
-            assert all(b <= r + 1e-9 for b, r in zip(bound, rest, strict=True))
+            # 1e-6: el coste total está redondeado a 6 decimales
+            assert all(b <= r + 1e-6 for b, r in zip(bound, rest, strict=True))
 
 
 def test_time_limit_stops_search():

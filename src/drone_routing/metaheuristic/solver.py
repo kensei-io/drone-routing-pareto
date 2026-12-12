@@ -24,7 +24,7 @@ from drone_routing.network import Network
 from drone_routing.pareto import ParetoArchive, crowding_distance
 
 ARCHIVE_SIZE = 100
-EVALUATIONS_PER_DESTINATION = 2000
+EVALUATIONS_PER_DESTINATION = 5000
 INITIAL_ACCEPTANCE = 0.8  # probabilidad de aceptar un empeoramiento medio al inicio
 FINAL_TEMPERATURE_RATIO = 1e-3  # T final = T inicial × este factor
 

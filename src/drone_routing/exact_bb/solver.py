@@ -10,7 +10,13 @@ cercano al más lejano para encontrar pronto rutas buenas y podar más.
 import time
 from dataclasses import dataclass
 
-from drone_routing.evaluation import RouteState, Solution, advance, start_state
+from drone_routing.evaluation import (
+    RouteState,
+    Solution,
+    advance,
+    finish,
+    start_state,
+)
 from drone_routing.exact_bb.bounds import lower_bound
 from drone_routing.instance import Instance
 from drone_routing.network import Network
@@ -51,10 +57,8 @@ def solve(
         if not pending:
             final = advance(state, 0, network, instance)
             if final is not None:
-                solution = Solution(
-                    tuple(order), final.stops, final.objectives, feasible=True
-                )
-                archive.add(final.objectives, solution)
+                solution = finish(order, final)
+                archive.add(solution.objectives, solution)
             return
 
         for v in sorted(pending, key=lambda j: network.dist[state.node][j]):

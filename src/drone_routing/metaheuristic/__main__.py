@@ -9,6 +9,7 @@ from pathlib import Path
 from drone_routing.instance import load_instance
 from drone_routing.metaheuristic.solver import solve
 from drone_routing.network import build_network
+from drone_routing.report import print_front
 
 
 def main() -> None:
@@ -18,24 +19,19 @@ def main() -> None:
     parser.add_argument(
         "--evaluations",
         type=int,
-        help="rutas a evaluar en total (por defecto, 2000 por destino)",
+        help="rutas a evaluar en total (por defecto, 5000 por destino)",
     )
     args = parser.parse_args()
 
     instance = load_instance(args.instance)
     result = solve(build_network(instance), instance, args.seed, args.evaluations)
 
-    print(
+    print_front(
         f"{instance.name}: {len(result.front)} rutas en el frente "
         f"({result.evaluated} rutas evaluadas, {result.accepted} aceptadas, "
-        f"semilla {result.seed}, {result.elapsed:.2f} s)"
+        f"semilla {result.seed}, {result.elapsed:.2f} s)",
+        result.front,
     )
-    for sol in result.front:
-        route = " > ".join(map(str, sol.stops))
-        print(
-            f"  {sol.distance:7.2f} km  riesgo {sol.risk:6.2f}  "
-            f"{sol.recharges} recarga(s)  {route}"
-        )
 
 
 if __name__ == "__main__":

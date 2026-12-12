@@ -9,6 +9,7 @@ from pathlib import Path
 from drone_routing.geo_heuristic.solver import solve
 from drone_routing.instance import load_instance
 from drone_routing.network import build_network
+from drone_routing.report import print_front
 
 
 def main() -> None:
@@ -19,16 +20,11 @@ def main() -> None:
     instance = load_instance(args.instance)
     result = solve(build_network(instance), instance)
 
-    print(
+    print_front(
         f"{instance.name}: {len(result.front)} rutas en el frente "
-        f"({result.evaluated} rutas evaluadas, {result.elapsed:.2f} s)"
+        f"({result.evaluated} rutas evaluadas, {result.elapsed:.2f} s)",
+        result.front,
     )
-    for sol in result.front:
-        route = " > ".join(map(str, sol.stops))
-        print(
-            f"  {sol.distance:7.2f} km  riesgo {sol.risk:6.2f}  "
-            f"{sol.recharges} recarga(s)  {route}"
-        )
 
 
 if __name__ == "__main__":

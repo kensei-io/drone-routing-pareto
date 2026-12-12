@@ -65,6 +65,6 @@ def test_example_route_distance_matches_legs():
     sol = evaluate([1, 2, 3, 4, 5, 6], net, inst)
     assert sol.feasible
     legs = sum(net.dist[u][v] for u, v in pairwise(sol.stops))
-    assert math.isclose(sol.distance, legs)
+    assert math.isclose(sol.distance, legs, abs_tol=1e-6)
     assert sol.stops[0] == 0 and sol.stops[-1] == 0
     assert sorted(set(sol.stops) - {0, 7}) == [1, 2, 3, 4, 5, 6]

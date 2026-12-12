@@ -20,6 +20,8 @@ Objectives = tuple[float, float, int]  # (distancia, riesgo, recargas)
 
 INFEASIBLE: Objectives = (math.inf, math.inf, 10**9)
 EPS = 1e-9
+DECIMALS = 6  # los objetivos se redondean para que dos rutas con el mismo
+# coste no cuenten como distintas por errores de coma flotante
 
 
 @dataclass(frozen=True)
@@ -134,4 +136,11 @@ def evaluate(
         state = advance(state, v, network, instance)
         if state is None:
             return Solution(tuple(order), (), INFEASIBLE, feasible=False)
-    return Solution(tuple(order), state.stops, state.objectives, feasible=True)
+    return finish(order, state)
+
+
+def finish(order: list[int] | tuple[int, ...], state: RouteState) -> Solution:
+    """Solución de una ruta ya cerrada en el hub, con objetivos redondeados."""
+    distance, risk, recharges = state.objectives
+    objectives = (round(distance, DECIMALS), round(risk, DECIMALS), recharges)
+    return Solution(tuple(order), state.stops, objectives, feasible=True)
