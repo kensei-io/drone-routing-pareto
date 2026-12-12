@@ -1,0 +1,13 @@
+instancia,N,metodo,replicas,tiempo_medio_s,tiempo_desv_s,memoria_pico_kib,completo,hipervolumen,hipervolumen_desv,diversidad,tam_frente
+n10,10,exact_bb,5,4.4537,0.0547,12.2,True,1.0558,0.0000,0.5854,7.0
+n10,10,geo_heuristic,5,0.0045,0.0001,19.0,True,0.1941,0.0000,0.6095,3.0
+n10,10,metaheuristic,5,1.1055,0.0062,7.7,True,1.0558,0.0000,0.5854,7.0
+n15,15,exact_bb,1,120.0001,0.0000,19.4,False,1.1323,0.0000,0.3296,12.0
+n15,15,geo_heuristic,5,0.0107,0.0001,36.0,True,0.6467,0.0000,0.7104,4.0
+n15,15,metaheuristic,5,2.1736,0.0110,10.1,True,1.1863,0.0416,0.3637,10.0
+n20,20,exact_bb,1,120.0002,0.0000,24.1,False,0.3959,0.0000,0.4362,17.0
+n20,20,geo_heuristic,5,0.0250,0.0002,60.3,True,0.5968,0.0000,0.5496,3.0
+n20,20,metaheuristic,5,3.7601,0.0161,14.7,True,0.9604,0.0704,0.4459,21.2
+n25,25,exact_bb,1,120.0000,0.0000,30.6,False,0.5243,0.0000,0.1740,6.0
+n25,25,geo_heuristic,5,0.0400,0.0005,90.6,True,1.1550,0.0000,0.7691,8.0
+n25,25,metaheuristic,5,5.8695,0.0426,24.3,True,1.1625,0.0611,0.4012,14.2
