@@ -7,7 +7,8 @@ INSTANCE ?= data/instances/example.json
 
 .PHONY: all test lint run instances experiments plots quick
 
-all: experiments plots
+# make: tests, experimentos completos y gráficas
+all: test experiments plots
 
 test:
 	uv run pytest
