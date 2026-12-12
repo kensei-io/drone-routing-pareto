@@ -1,6 +1,7 @@
 # Rutas de drones multiobjetivo
 
 **Actividad 2 · Diseño Avanzado de Algoritmos · UNIPRO**
+Autor: Miguel Sánchez Hernández
 
 Planificación de la ruta de reparto de un dron: sale de un almacén central, visita
 todos los puntos de entrega una sola vez y vuelve, sin atravesar zonas prohibidas.
