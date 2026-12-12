@@ -25,5 +25,5 @@ def test_experiments_and_plots(tmp_path, monkeypatch):
     data.write_text(json.dumps(results))
     monkeypatch.setattr("sys.argv", ["plots", str(data), "--out", str(tmp_path)])
     plots_main()
-    for name in ("time_vs_n", "hypervolume", "diversity", "fronts"):
+    for name in ("time_vs_n", "hypervolume", "diversity", "quality", "fronts"):
         assert (tmp_path / f"{name}.png").stat().st_size > 0

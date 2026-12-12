@@ -3,6 +3,7 @@
 - time_vs_n.png: tiempo medio frente a N, en escala logarítmica.
 - hypervolume.png: hipervolumen de cada técnica por instancia.
 - diversity.png: diversidad de cada técnica por instancia.
+- quality.png: las dos anteriores juntas, como aparecen en la memoria.
 - fronts.png: frentes obtenidos, proyectados en distancia y riesgo.
 
 Los números usan coma decimal, como el texto de la memoria.
@@ -31,6 +32,8 @@ TEXT = "#191919"
 TEXT_SOFT = "#666666"
 GRID = "#e6e6e6"
 CUT_HATCH = "////"  # barras de la ramificación y poda cortada por tiempo
+HV_LABEL = "Hipervolumen (normalizado en cada instancia)"
+DIVERSITY_LABEL = "Diversidad (distancia media entre rutas)"
 
 
 def _comma(x: float, _pos: int | None = None) -> str:
@@ -134,9 +137,10 @@ def plot_time(results: dict, out: Path) -> None:
     fig.savefig(out, dpi=200)
 
 
-def _bars(results: dict, metric: str, ylabel: str, out: Path) -> None:
-    fig = Figure(figsize=(6.4, 3.8), layout="constrained")
-    ax = fig.subplots()
+def _draw_bars(
+    ax: Axes, results: dict, metric: str, ylabel: str
+) -> tuple[list, list[str]]:
+    """Barras de una métrica por instancia y método; devuelve la leyenda."""
     instances = results["instances"]
     width = 0.26
     any_cut = False
@@ -186,6 +190,13 @@ def _bars(results: dict, metric: str, ylabel: str, out: Path) -> None:
     if any_cut:
         handles.append(Patch(facecolor="white", edgecolor=TEXT_SOFT, hatch=CUT_HATCH))
         labels.append("Búsqueda cortada por tiempo")
+    return handles, labels
+
+
+def _bars(results: dict, metric: str, ylabel: str, out: Path) -> None:
+    fig = Figure(figsize=(6.4, 3.8), layout="constrained")
+    ax = fig.subplots()
+    handles, labels = _draw_bars(ax, results, metric, ylabel)
     ax.legend(
         handles,
         labels,
@@ -194,6 +205,28 @@ def _bars(results: dict, metric: str, ylabel: str, out: Path) -> None:
         labelcolor=TEXT,
         loc="upper left",
         bbox_to_anchor=(1.0, 1.0),
+    )
+    fig.savefig(out, dpi=200)
+
+
+def plot_quality(results: dict, out: Path) -> None:
+    """Hipervolumen y diversidad en una sola figura, con la leyenda común debajo.
+
+    Es la versión de las dos gráficas anteriores que usa la memoria, donde no
+    hay espacio para ponerlas por separado.
+    """
+    fig = Figure(figsize=(8.2, 3.9), layout="constrained")
+    ax_hv, ax_div = fig.subplots(1, 2)
+    handles, labels = _draw_bars(ax_hv, results, "hypervolume", HV_LABEL)
+    _draw_bars(ax_div, results, "diversity", DIVERSITY_LABEL)
+    fig.legend(
+        handles,
+        labels,
+        loc="outside lower center",
+        ncol=4,
+        frameon=False,
+        fontsize=9,
+        labelcolor=TEXT,
     )
     fig.savefig(out, dpi=200)
 
@@ -305,18 +338,9 @@ def main() -> None:
     results = json.loads(args.results.read_text())
     args.out.mkdir(parents=True, exist_ok=True)
     plot_time(results, args.out / "time_vs_n.png")
-    _bars(
-        results,
-        "hypervolume",
-        "Hipervolumen (normalizado en cada instancia)",
-        args.out / "hypervolume.png",
-    )
-    _bars(
-        results,
-        "diversity",
-        "Diversidad (distancia media entre rutas)",
-        args.out / "diversity.png",
-    )
+    _bars(results, "hypervolume", HV_LABEL, args.out / "hypervolume.png")
+    _bars(results, "diversity", DIVERSITY_LABEL, args.out / "diversity.png")
+    plot_quality(results, args.out / "quality.png")
     plot_fronts(results, args.out / "fronts.png")
     print(f"Gráficas en {args.out}/")
 

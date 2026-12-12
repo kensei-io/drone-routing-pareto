@@ -59,7 +59,7 @@ experimentos: ejecuta el recocido por su cuenta en unos segundos.
 | `make run INSTANCE=data/instances/n15.json` | `uv run drone-routing data/instances/n15.json` | Los tres métodos sobre una instancia (por defecto, `example.json`) |
 | `make test` | `uv run pytest` | Solo los tests (59) |
 | `make experiments` | `uv run python -m drone_routing.experiments data/instances/n*.json` | Experimentos completos: 5 réplicas por método e instancia |
-| `make plots` | `uv run python -m drone_routing.plots` | Rehace las gráficas desde `results/experiments.json`, sin medir |
+| `make plots` | `uv run python -m drone_routing.plots` | Rehace las gráficas desde `results/experiments.json`, sin medir (incluida `quality.png`, la versión conjunta de hipervolumen y diversidad que usa la memoria) |
 | `make map` | `uv run python -m drone_routing.drawing data/instances/n15.json results/map_n15.png --compromise` | Mapa de N = 15 con la ruta de compromiso del recocido |
 | `make quick` | `uv run python -m drone_routing.experiments data/instances/n*.json --replicas 2 --bb-time-limit 5 --out results/quick` | Versión reducida (1 o 2 minutos), en `results/quick/` |
 | `make instances` | `uv run python -m drone_routing.generator` | Regenera las instancias de N = 10, 15, 20 y 25 (siempre las mismas) |
@@ -149,6 +149,7 @@ drone-routing-pareto/
 │   ├── time_vs_n.png        Tiempo frente a N (escala logarítmica)
 │   ├── hypervolume.png      Hipervolumen de cada técnica
 │   ├── diversity.png        Diversidad de cada frente
+│   ├── quality.png          Hipervolumen y diversidad juntos (figura de la memoria)
 │   ├── fronts.png           Frentes obtenidos, en distancia y riesgo
 │   ├── map_n15.png          Mapa de N = 15 con la ruta de compromiso
 │   └── example_*.png        Mapa de ejemplo con caminos y una ruta
