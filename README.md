@@ -42,23 +42,25 @@ cd drone-routing-pareto
 uv run drone-routing data/instances/n10.json
 ```
 
-Para reproducir el estudio completo (tests, experimentos y gráficas):
+Para reproducir el estudio completo (tests, experimentos, gráficas y mapa):
 
 ```bash
 make
 ```
 
 Los experimentos tardan unos 15 minutos en un MacBook Pro M5, casi todo porque la
-ramificación y poda agota su límite de 120 s desde N = 15. Los resultados se
-guardan en `results/`.
+ramificación y poda agota su límite de 120 s desde N = 15. Los resultados, las
+gráficas y el mapa se guardan en `results/`. El mapa (`make map`) no depende de los
+experimentos: ejecuta el recocido por su cuenta en unos segundos.
 
 | Comando | Equivalente sin `make` | Qué hace |
 |---|---|---|
-| `make` | `make test`, `make experiments` y `make plots` | Tests, experimentos completos y gráficas |
+| `make` | `make test`, `make experiments`, `make plots` y `make map` | Tests, experimentos completos, gráficas y mapa |
 | `make run INSTANCE=data/instances/n15.json` | `uv run drone-routing data/instances/n15.json` | Los tres métodos sobre una instancia (por defecto, `example.json`) |
-| `make test` | `uv run pytest` | Solo los tests (57) |
+| `make test` | `uv run pytest` | Solo los tests (59) |
 | `make experiments` | `uv run python -m drone_routing.experiments data/instances/n*.json` | Experimentos completos: 5 réplicas por método e instancia |
 | `make plots` | `uv run python -m drone_routing.plots` | Rehace las gráficas desde `results/experiments.json`, sin medir |
+| `make map` | `uv run python -m drone_routing.drawing data/instances/n15.json results/map_n15.png --compromise` | Mapa de N = 15 con la ruta de compromiso del recocido |
 | `make quick` | `uv run python -m drone_routing.experiments data/instances/n*.json --replicas 2 --bb-time-limit 5 --out results/quick` | Versión reducida (1 o 2 minutos), en `results/quick/` |
 | `make instances` | `uv run python -m drone_routing.generator` | Regenera las instancias de N = 10, 15, 20 y 25 (siempre las mismas) |
 | `make lint` | `uv run ruff check .` y `uv run ruff format --check .` | Revisión de estilo del código |
@@ -80,11 +82,17 @@ Los valores de `--method` son `all` (por defecto), `exact_bb`, `geo_heuristic` y
 `uv run python -m drone_routing.exact_bb <instancia>` (o `geo_heuristic`,
 `metaheuristic`). Todas las órdenes admiten `--help`.
 
-Para dibujar una ruta concreta sobre el mapa:
+Para dibujar una ruta sobre el mapa:
 
 ```bash
 uv run python -m drone_routing.drawing data/instances/example.json results/ruta.png --route 1,2,3,4,5,6
+uv run python -m drone_routing.drawing data/instances/n15.json results/map_n15.png --compromise
 ```
+
+Con `--route` se indica el orden de los destinos. Con `--compromise` se ejecuta el
+recocido (semilla 0, o la de `--seed`) y se dibuja la ruta de compromiso de su
+frente: la más cercana al punto ideal, con los objetivos normalizados entre el
+mínimo y el máximo del frente.
 
 ## Formato de las instancias
 
@@ -131,7 +139,7 @@ drone-routing-pareto/
 │   ├── plots.py             Gráficas de los experimentos
 │   ├── drawing.py           Mapas y rutas
 │   └── report.py            Formato de los frentes por pantalla
-├── tests/                   Un archivo de tests por módulo (57 tests)
+├── tests/                   Un archivo de tests por módulo (59 tests)
 ├── data/instances/
 │   ├── example.json         Mapa pequeño (6 destinos) usado en los tests
 │   └── n10.json … n25.json  Instancias de los experimentos
@@ -142,6 +150,7 @@ drone-routing-pareto/
 │   ├── hypervolume.png      Hipervolumen de cada técnica
 │   ├── diversity.png        Diversidad de cada frente
 │   ├── fronts.png           Frentes obtenidos, en distancia y riesgo
+│   ├── map_n15.png          Mapa de N = 15 con la ruta de compromiso
 │   └── example_*.png        Mapa de ejemplo con caminos y una ruta
 ├── .gitignore               Archivos que Git no sube (.venv, cachés, results/quick/…)
 ├── .python-version          Versión de Python del proyecto (3.15)
@@ -199,6 +208,7 @@ hipervolumen es la media de las cinco semillas ± su desviación.
 ![Hipervolumen](results/hypervolume.png)
 ![Diversidad](results/diversity.png)
 ![Frentes obtenidos](results/fronts.png)
+![Mapa de N = 15 con la ruta de compromiso](results/map_n15.png)
 
 - **Ramificación y poda:** obtiene el frente exacto con N = 10 (7 rutas en 4,4 s,
   visitando 143 509 nodos de un árbol con 3 628 800 hojas). Desde N = 15 agota los
@@ -214,6 +224,10 @@ hipervolumen es la media de las cinco semillas ± su desviación.
   mayor hipervolumen en todas las instancias. Su tiempo crece de forma casi lineal
   (de 1,1 a 5,9 s) porque el presupuesto es proporcional a N.
 - **Memoria:** ninguno de los tres supera los 100 KiB.
+- **Ruta de compromiso (mapa de N = 15):** de todo el frente del recocido, es la
+  más cercana al punto ideal. Recorre 51,98 km con riesgo 8,25 y 2 recargas:
+  2,4 km más que la ruta más corta del frente (49,59 km), pero con menos de la
+  mitad de su riesgo (20,23), porque da rodeos para esquivar las zonas sensibles.
 
 El hipervolumen se normaliza en cada instancia, así que sirve para comparar
 métodos dentro de un mismo N, no entre tamaños distintos. Los datos completos

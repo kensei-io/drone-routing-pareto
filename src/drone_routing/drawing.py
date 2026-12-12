@@ -1,6 +1,7 @@
 """Dibujo de mapas: zonas, puntos y caminos o rutas del dron."""
 
 import argparse
+import math
 from itertools import pairwise
 from pathlib import Path
 
@@ -28,7 +29,9 @@ MARKER_SIZE = 14  # en puntos; deja sitio al número del punto dentro
 
 def draw_map(ax: Axes, instance: Instance) -> None:
     """Dibuja las zonas y los puntos del mapa, con el número de cada punto."""
-    for poly in instance.no_fly:
+    # Solo la primera zona de cada tipo lleva etiqueta, para que la leyenda
+    # tenga una entrada por tipo.
+    for k, poly in enumerate(instance.no_fly):
         ax.add_patch(
             PolygonPatch(
                 poly,
@@ -37,9 +40,10 @@ def draw_map(ax: Axes, instance: Instance) -> None:
                 alpha=0.35,
                 edgecolor=COLORS["no_fly"],
                 linewidth=1,
+                label="Zona de exclusión" if k == 0 else None,
             )
         )
-    for zone in instance.sensitive:
+    for k, zone in enumerate(instance.sensitive):
         ax.add_patch(
             Circle(
                 zone.center,
@@ -49,6 +53,7 @@ def draw_map(ax: Axes, instance: Instance) -> None:
                 edgecolor=COLORS["sensitive"],
                 linestyle="--",
                 linewidth=1,
+                label="Zona sensible" if k == 0 else None,
             )
         )
 
@@ -103,24 +108,30 @@ def draw_paths(ax: Axes, paths: list[list[Point]], **style) -> None:
         ax.plot(xs, ys, color=COLORS["path"], linewidth=1.5, **style)
 
 
+def _save(fig: Figure, ax: Axes, out: Path) -> Path:
+    """Pone la leyenda debajo del mapa y guarda la imagen."""
+    fig.legend(
+        *ax.get_legend_handles_labels(),
+        loc="outside lower center",
+        ncol=3,
+        frameon=False,
+        fontsize=9,
+        markerscale=0.6,
+    )
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=200, bbox_inches="tight")
+    return out
+
+
 def plot_hub_paths(instance: Instance, network: Network, out: Path) -> Path:
     """Guarda una imagen con los caminos desde el Hub a cada destino."""
-    fig = Figure(figsize=(7, 6), layout="constrained")
+    fig = Figure(figsize=(5.6, 6.0), layout="constrained")
     ax = fig.subplots()
     draw_map(ax, instance)
     paths = [network.paths[0][j] for j in range(1, instance.n_destinations + 1)]
     draw_paths(ax, paths, alpha=0.8)
-    ax.set_title(f"{instance.name}. Caminos desde el Hub", loc="left")
-    ax.legend(
-        frameon=False,
-        fontsize=9,
-        markerscale=0.6,
-        loc="upper left",
-        bbox_to_anchor=(1.0, 1.0),
-    )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150)
-    return out
+    ax.set_title(f"{instance.name}. Caminos desde el Hub", loc="left", fontsize=10)
+    return _save(fig, ax, out)
 
 
 def draw_route(ax: Axes, network: Network, solution: Solution) -> None:
@@ -128,7 +139,8 @@ def draw_route(ax: Axes, network: Network, solution: Solution) -> None:
     for u, v in pairwise(solution.stops):
         path = network.paths[u][v]
         xs, ys = zip(*path, strict=True)
-        ax.plot(xs, ys, color=COLORS["route"], linewidth=1.6, zorder=2)
+        label = "Ruta" if (u, v) == solution.stops[:2] else None
+        ax.plot(xs, ys, color=COLORS["route"], linewidth=1.6, zorder=2, label=label)
         # Flecha en el tramo central del camino
         k = (len(path) - 1) // 2
         ax.annotate(
@@ -146,6 +158,27 @@ def draw_route(ax: Axes, network: Network, solution: Solution) -> None:
         )
 
 
+def plot_solution(
+    instance: Instance, network: Network, solution: Solution, out: Path
+) -> Path:
+    """Guarda una imagen con el mapa y una ruta ya evaluada.
+
+    El título muestra los tres objetivos con coma decimal; la secuencia de
+    paradas se ve en el propio mapa siguiendo las flechas.
+    """
+    fig = Figure(figsize=(5.6, 6.0), layout="constrained")
+    ax = fig.subplots()
+    draw_map(ax, instance)
+    draw_route(ax, network, solution)
+    recharges = "recarga" if solution.recharges == 1 else "recargas"
+    title = (
+        f"{solution.distance:.2f} km, riesgo {solution.risk:.2f}, "
+        f"{solution.recharges} {recharges}"
+    ).replace(".", ",")
+    ax.set_title(f"{instance.name}: {title}", loc="left", fontsize=10)
+    return _save(fig, ax, out)
+
+
 def plot_route(
     instance: Instance, network: Network, order: list[int], out: Path
 ) -> Path:
@@ -153,27 +186,39 @@ def plot_route(
     solution = evaluate(order, network, instance)
     if not solution.feasible:
         raise ValueError(f"La ruta {order} no es factible con esta batería")
-    fig = Figure(figsize=(7, 6), layout="constrained")
-    ax = fig.subplots()
-    draw_map(ax, instance)
-    draw_route(ax, network, solution)
-    ax.set_title(
-        f"{instance.name}. Ruta {' > '.join(map(str, solution.stops))}\n"
-        f"{solution.distance:.2f} km, riesgo {solution.risk:.2f}, "
-        f"{solution.recharges} recarga(s)",
-        loc="left",
-        fontsize=10,
-    )
-    ax.legend(
-        frameon=False,
-        fontsize=9,
-        markerscale=0.6,
-        loc="upper left",
-        bbox_to_anchor=(1.0, 1.0),
-    )
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=150)
-    return out
+    return plot_solution(instance, network, solution, out)
+
+
+def compromise(front: list[Solution]) -> Solution:
+    """Ruta de compromiso: la más cercana al punto ideal del frente.
+
+    Cada objetivo se normaliza entre el mínimo y el máximo del frente (0 es el
+    mejor valor) y se elige la ruta con menor distancia euclídea al origen.
+    """
+    lows = [min(s.objectives[i] for s in front) for i in range(3)]
+    highs = [max(s.objectives[i] for s in front) for i in range(3)]
+
+    def gap(sol: Solution) -> float:
+        return math.sqrt(
+            sum(
+                ((o - lo) / (hi - lo)) ** 2 if hi > lo else 0.0
+                for o, lo, hi in zip(sol.objectives, lows, highs, strict=True)
+            )
+        )
+
+    return min(front, key=gap)
+
+
+def plot_compromise(
+    instance: Instance, network: Network, out: Path, seed: int = 0
+) -> Path:
+    """Dibuja la ruta de compromiso del frente del recocido simulado."""
+    from drone_routing import metaheuristic  # solo hace falta en esta función
+
+    front = metaheuristic.solve(network, instance, seed=seed).front
+    if not front:
+        raise ValueError(f"El recocido no encontró rutas factibles en {instance.name}")
+    return plot_solution(instance, network, compromise(front), out)
 
 
 def main() -> None:
@@ -187,10 +232,21 @@ def main() -> None:
         help="orden de destinos separado por comas (p. ej. 1,2,3); "
         "si se indica, se dibuja esa ruta en lugar de los caminos desde el hub",
     )
+    parser.add_argument(
+        "--compromise",
+        action="store_true",
+        help="dibuja la ruta de compromiso del frente del recocido simulado "
+        "(la más cercana al punto ideal)",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=0, help="semilla del recocido para --compromise"
+    )
     args = parser.parse_args()
     instance = load_instance(args.instance)
     network = build_network(instance)
-    if args.route:
+    if args.compromise:
+        print(plot_compromise(instance, network, args.output, args.seed))
+    elif args.route:
         order = [int(x) for x in args.route.split(",")]
         print(plot_route(instance, network, order, args.output))
     else:

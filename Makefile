@@ -5,10 +5,10 @@ REPLICAS ?= 5
 BB_TIME_LIMIT ?= 120
 INSTANCE ?= data/instances/example.json
 
-.PHONY: all test lint run instances experiments plots quick
+.PHONY: all test lint run instances experiments plots map quick
 
-# make: tests, experimentos completos y gráficas
-all: test experiments plots
+# make: tests, experimentos completos, gráficas y mapa
+all: test experiments plots map
 
 test:
 	uv run pytest
@@ -31,6 +31,10 @@ experiments:
 
 plots:
 	uv run python -m drone_routing.plots
+
+# Mapa de N = 15 con la ruta de compromiso del recocido (Figura 1 de la memoria)
+map:
+	uv run python -m drone_routing.drawing data/instances/n15.json results/map_n15.png --compromise
 
 # Versión rápida para comprobar que todo funciona (no sobrescribe results/)
 quick:
